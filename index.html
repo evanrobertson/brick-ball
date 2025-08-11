@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BreakPoint - AI-Adaptive Brick Ball Game</title>
+    <link rel="stylesheet" href="styles/game.css">
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">BreakPoint</h1>
+        
+        <div class="audio-controls">
+            <button id="muteButton" class="mute-button">🔊 Sound</button>
+            <div class="volume-control">
+                <span>Vol:</span>
+                <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="70">
+            </div>
+        </div>
+
+        <div class="game-info">
+            <div>Score: <span id="score">0</span></div>
+            <div>Lives: <span id="lives">3</span></div>
+            <div>Level: <span id="level">1</span></div>
+            <div>Money: $<span id="money">0</span></div>
+        </div>
+
+        <div class="shop" id="shop">
+            <h2>Power-Up Shop</h2>
+            <p id="shopMessage">Level <span id="shopLevel">1</span> Complete! You earned $<span id="shopMoney">0</span></p>
+            <div class="shop-items">
+                <div class="shop-item">
+                    <h3>Extra Life</h3>
+                    <p>Add one life to your total</p>
+                    <button id="buyExtraLife" onclick="buyPowerUp('extraLife')">Buy for $15</button>
+                </div>
+                <div class="shop-item">
+                    <h3>Portal</h3>
+                    <p>Ball teleports to top when hitting bottom (one use)</p>
+                    <button id="buyPortal" onclick="buyPowerUp('portal')">Buy for $25</button>
+                </div>
+                <div class="shop-item">
+                    <h3>Multi-Ball</h3>
+                    <p>Start next level with 3 balls</p>
+                    <button id="buyMultiBall" onclick="buyPowerUp('multiBall')">Buy for $40</button>
+                </div>
+            </div>
+            <div class="shop-actions">
+                <button id="continueButton" onclick="continueToNextLevel()">Continue to Next Level</button>
+                <button id="closeShopButton" onclick="closeInGameShop()" style="display: none;">Close Shop</button>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas"></canvas>
+        
+        <div class="power-up-status" id="powerUpStatus"></div>
+        
+        <button id="inGameShopButton" class="in-game-shop-button" onclick="openInGameShop()" style="display: none;">
+            🛍️ Shop
+        </button>
+        
+        <div class="controls">
+            Use ← → arrow keys or mouse to move paddle | Space to start
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2 id="gameOverTitle">Game Over</h2>
+            <p id="gameOverMessage">Your final score: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Load all modules in dependency order -->
+    
+    <!-- Core Systems -->
+    <script src="core/GameState.js"></script>
+    
+    <!-- New Enhanced Systems -->
+    <script src="systems/AudioSystem.js"></script>
+    <script src="systems/EffectsSystem.js"></script>
+    <script src="systems/BackgroundSystem.js"></script>
+    
+    <!-- Entities -->
+    <script src="entities/Ball.js"></script>
+    <script src="entities/Paddle.js"></script>
+    <script src="entities/Brick.js"></script>
+    <script src="entities/PowerUp.js"></script>
+    <script src="entities/Boss.js"></script>
+    
+    <!-- Systems -->
+    <script src="systems/InputSystem.js"></script>
+    <script src="systems/AISystem.js"></script>
+    
+    <!-- UI -->
+    <script src="ui/HUD.js"></script>
+    <script src="ui/Shop.js"></script>
+    
+    <!-- Debug -->
+    <script src="debug/PowerUpTester.js"></script>
+    
+    <!-- Main Engine -->
+    <script src="core/GameEngine.js"></script>
+    
+    <!-- Initialize Game -->
+    <script>
+        // Global functions for shop
+        function openInGameShop() {
+            if (window.game && window.game.shop) {
+                window.game.shop.showInGame();
+            }
+        }
+        
+        function closeInGameShop() {
+            if (window.game && window.game.shop) {
+                window.game.shop.hideInGame();
+            }
+        }
+        
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('gameCanvas');
+            
+            // Setup responsive canvas scaling
+            function resizeCanvas() {
+                const availableWidth = window.innerWidth - 20; // Minimal margin for border
+                const availableHeight = window.innerHeight - 20; // Minimal margin for border
+                
+                // Calculate scale to fit while maintaining 4:3 aspect ratio (800:600)
+                const aspectRatio = 800 / 600;
+                let canvasWidth, canvasHeight;
+                
+                if (availableWidth / availableHeight > aspectRatio) {
+                    // Height is the limiting factor
+                    canvasHeight = availableHeight;
+                    canvasWidth = canvasHeight * aspectRatio;
+                } else {
+                    // Width is the limiting factor
+                    canvasWidth = availableWidth;
+                    canvasHeight = canvasWidth / aspectRatio;
+                }
+                
+                // Set actual canvas dimensions (internal resolution)
+                canvas.width = 800;
+                canvas.height = 600;
+                
+                // Set display size (visual size)
+                canvas.style.width = canvasWidth + 'px';
+                canvas.style.height = canvasHeight + 'px';
+                
+                // Calculate scale for input system
+                const scale = canvasWidth / 800;
+                
+                // Update input system for scaled coordinates
+                if (window.game && window.game.inputSystem) {
+                    window.game.inputSystem.setCanvasScale(scale);
+                }
+                
+                return scale;
+            }
+            
+            // Initial canvas setup
+            const initialScale = resizeCanvas();
+            
+            // Initialize game engine
+            const game = new GameEngine(canvas);
+            
+            // Make game globally available for debugging
+            window.game = game;
+            window.gameEngine = game;
+            
+            // Set initial scale
+            if (game.inputSystem) {
+                game.inputSystem.setCanvasScale(initialScale);
+            }
+            
+            // Setup resize listener
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Setup audio controls
+            const muteButton = document.getElementById('muteButton');
+            const volumeSlider = document.getElementById('volumeSlider');
+            
+            muteButton.addEventListener('click', () => {
+                const isMuted = game.audioSystem.toggleMute();
+                muteButton.textContent = isMuted ? '🔇 Muted' : '🔊 Sound';
+                muteButton.classList.toggle('muted', isMuted);
+            });
+            
+            volumeSlider.addEventListener('input', (e) => {
+                const volume = e.target.value / 100;
+                game.audioSystem.setMasterVolume(volume);
+            });
+            
+            // Start background music after first user interaction
+            let musicStarted = false;
+            const startMusic = () => {
+                if (!musicStarted) {
+                    game.audioSystem.resumeAudio().then(() => {
+                        game.audioSystem.startBackgroundMusic();
+                    });
+                    musicStarted = true;
+                    document.removeEventListener('click', startMusic);
+                    document.removeEventListener('keydown', startMusic);
+                }
+            };
+            
+            document.addEventListener('click', startMusic);
+            document.addEventListener('keydown', startMusic);
+            
+            console.log('🎮 BreakPoint Game Loaded!');
+            console.log('🎵 Audio System: Chiptune music and sound effects');
+            console.log('✨ Visual Effects: Particle systems and enhanced graphics');
+            console.log('🌌 Background: Animated galaxy starfield');
+            console.log('📊 Debug Mode: Click "Debug Mode" button to access testing');
+            console.log('🔧 Available debug commands:');
+            console.log('  - game.getGameState() - Get current game state');
+            console.log('  - powerUpTester.toggle() - Toggle debug panel');
+            console.log('  - game.audioSystem.getState() - Audio system status');
+            console.log('  - game.effectsSystem.getActiveParticleCount() - Particle count');
+            console.log('  - game.backgroundSystem.getState() - Background status');
+        });
+    </script>
+</body>
+</html>

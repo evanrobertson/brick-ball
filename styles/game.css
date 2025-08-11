@@ -1,0 +1,506 @@
+body {
+    margin: 0;
+    padding: 0;
+    background: #1a1a1a;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+/* Game Title */
+.game-title {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #4CAF50;
+    text-shadow: 0 0 20px #4CAF50, 0 0 40px #4CAF50;
+    margin: 8px 0 5px 0;
+    text-align: center;
+    letter-spacing: 3px;
+    animation: glow 2s ease-in-out infinite alternate;
+    z-index: 200;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+@keyframes glow {
+    from { text-shadow: 0 0 20px #4CAF50, 0 0 40px #4CAF50; }
+    to { text-shadow: 0 0 30px #4CAF50, 0 0 60px #4CAF50, 0 0 80px #4CAF50; }
+}
+
+/* Game Container */
+.game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    padding: 0;
+}
+
+canvas {
+    border: 2px solid #444;
+    background: #000;
+    display: block;
+    object-fit: contain;
+    margin: 0;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 100;
+}
+
+.game-info {
+    display: flex;
+    gap: 20px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 5px 15px;
+    border-radius: 5px;
+    border: 1px solid #444;
+}
+
+.controls {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    color: #ccc;
+    font-size: 12px;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 3px 10px;
+    border-radius: 3px;
+}
+
+.power-up-status {
+    position: absolute;
+    bottom: 35px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px;
+    color: #4CAF50;
+    min-height: 20px;
+    z-index: 200;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 2px 8px;
+    border-radius: 3px;
+}
+
+/* In-Game Shop Button - Positioned in top right */
+.in-game-shop-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    color: #000;
+    border: 2px solid #FFD700;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 200;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+}
+
+.in-game-shop-button:hover {
+    background: linear-gradient(135deg, #FFED4E, #FFB84D);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.5);
+}
+
+.in-game-shop-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(255, 215, 0, 0.4);
+}
+
+.game-over {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.95);
+    padding: 30px;
+    border-radius: 10px;
+    text-align: center;
+    display: none;
+    z-index: 1000;
+    border: 2px solid #4CAF50;
+}
+
+button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #45a049;
+}
+
+.shop {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.95);
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    display: none;
+    border: 2px solid #4CAF50;
+    min-width: 500px;
+    max-width: 90vw;
+    z-index: 1000;
+}
+
+.shop h2 {
+    color: #4CAF50;
+    margin-bottom: 15px;
+}
+
+.shop-items {
+    display: flex;
+    gap: 20px;
+    margin: 20px 0;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.shop-item {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #666;
+    flex: 1;
+    max-width: 150px;
+    min-width: 120px;
+}
+
+.shop-item h3 {
+    color: #FFD700;
+    margin-bottom: 10px;
+    font-size: 16px;
+}
+
+.shop-item p {
+    color: #ccc;
+    font-size: 12px;
+    margin-bottom: 15px;
+    line-height: 1.4;
+}
+
+.shop-item button {
+    width: 100%;
+    margin-top: 0;
+    font-size: 12px;
+    padding: 6px 8px;
+}
+
+.shop-item button:disabled {
+    background: #666;
+    cursor: not-allowed;
+}
+
+.shop-item button:disabled:hover {
+    background: #666;
+}
+
+.shop-item button.purchased {
+    background: #444;
+    color: #999;
+}
+
+.shop-item button.purchased:hover {
+    background: #444;
+}
+
+/* Shop Actions */
+.shop-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+/* Debug Panel Styles */
+.debug-panel {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.9);
+    border: 2px solid #4CAF50;
+    border-radius: 10px;
+    padding: 15px;
+    color: white;
+    font-family: monospace;
+    font-size: 11px;
+    min-width: 220px;
+    max-width: 250px;
+    z-index: 1000;
+}
+
+.debug-panel h3 {
+    margin: 0 0 10px 0;
+    color: #4CAF50;
+    font-size: 12px;
+}
+
+.debug-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.debug-controls button {
+    padding: 4px 8px;
+    font-size: 10px;
+    margin: 0;
+}
+
+.debug-row {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.debug-toggle {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    z-index: 1001;
+    font-size: 11px;
+}
+
+.debug-toggle:hover {
+    background: #45a049;
+}
+
+/* Audio Controls */
+.audio-controls {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 1000;
+}
+
+.mute-button {
+    background: #333;
+    color: white;
+    border: 2px solid #4CAF50;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.3s ease;
+}
+
+.mute-button:hover {
+    background: #4CAF50;
+    transform: scale(1.05);
+}
+
+.mute-button.muted {
+    background: #FF4444;
+    border-color: #FF4444;
+    color: white;
+}
+
+.mute-button.muted:hover {
+    background: #FF6666;
+    border-color: #FF6666;
+}
+
+.volume-control {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #ccc;
+    font-size: 11px;
+}
+
+.volume-slider {
+    width: 60px;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 10px;
+    height: 10px;
+    background: #4CAF50;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.volume-slider::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    background: #4CAF50;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+}
+
+/* Responsive scaling for smaller screens */
+@media (max-width: 900px) {
+    .game-title {
+        font-size: 1.8rem;
+        margin: 5px 0;
+    }
+    
+    .game-info {
+        font-size: 14px;
+        gap: 15px;
+        padding: 4px 12px;
+    }
+    
+    .shop {
+        min-width: 90vw;
+        padding: 20px;
+    }
+    
+    .shop-items {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .shop-item {
+        max-width: none;
+    }
+    
+    .audio-controls {
+        top: 5px;
+        left: 5px;
+        gap: 6px;
+    }
+    
+    .debug-toggle {
+        top: 50px;
+        right: 5px;
+        padding: 6px 10px;
+        font-size: 10px;
+    }
+    
+    .debug-panel {
+        top: 50px;
+        right: 5px;
+        min-width: 180px;
+        padding: 10px;
+    }
+    
+    .in-game-shop-button {
+        font-size: 12px;
+        padding: 6px 12px;
+        top: 5px;
+        right: 5px;
+    }
+}
+
+@media (max-height: 700px) {
+    .game-title {
+        font-size: 1.5rem;
+        margin: 3px 0;
+        top: 5px;
+    }
+    
+    .game-info {
+        font-size: 12px;
+        gap: 12px;
+        padding: 3px 10px;
+        top: 40px;
+    }
+    
+    .controls {
+        font-size: 10px;
+        padding: 2px 8px;
+    }
+    
+    .in-game-shop-button {
+        font-size: 12px;
+        padding: 6px 12px;
+        top: 5px;
+        right: 5px;
+    }
+    
+    .power-up-status {
+        bottom: 25px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    .game-title {
+        font-size: 1.3rem;
+    }
+    
+    .game-info {
+        font-size: 11px;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .audio-controls {
+        flex-direction: column;
+        gap: 4px;
+    }
+    
+    .volume-control {
+        font-size: 9px;
+    }
+    
+    .volume-slider {
+        width: 50px;
+    }
+    
+    .in-game-shop-button {
+        font-size: 11px;
+        padding: 5px 10px;
+        top: 5px;
+        right: 5px;
+    }
+    
+    .shop-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+}
