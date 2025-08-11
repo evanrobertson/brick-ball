@@ -2,20 +2,20 @@
 class PowerUp {
     constructor() {
         this.powerUps = [];
-        
+
         // Power-up types
         this.types = {
             widePaddle: { color: '#00FF00', effect: 'Wide Paddle', dropChance: 0.15 },
             slowBall: { color: '#0088FF', effect: 'Slow Ball', dropChance: 0.15 }
         };
     }
-    
+
     createPowerUp(x, y, gameState) {
         const dropChance = this.getSmartDropChance(gameState);
         if (Math.random() < dropChance) {
             const types = Object.keys(this.types);
             let selectedType;
-            
+
             // Smart power-up selection for struggling players
             if (gameState.playerMetrics.skillLevel === 'struggling') {
                 // Favor helpful power-ups
@@ -23,7 +23,7 @@ class PowerUp {
             } else {
                 selectedType = types[Math.floor(Math.random() * types.length)];
             }
-            
+
             this.powerUps.push({
                 x: x,
                 y: y,
@@ -31,49 +31,49 @@ class PowerUp {
                 height: 15,
                 type: selectedType,
                 color: this.types[selectedType].color,
-                speed: 2
+                speed: 120 // 2 pixels/frame * 60fps = 120 pixels/second
             });
         }
     }
-    
+
     getSmartDropChance(gameState) {
         let baseChance = 0.15;
-        
+
         if (gameState.playerMetrics.skillLevel === 'struggling') {
             baseChance = 0.25; // More power-ups for struggling players
         } else if (gameState.playerMetrics.skillLevel === 'skilled') {
             baseChance = 0.10; // Fewer power-ups for skilled players
         }
-        
+
         return baseChance;
     }
-    
-    update(paddle, gameState) {
-        // Move falling power-ups
+
+    update(paddle, gameState, deltaTime = 1/60) {
+        // Move falling power-ups with frame-rate independent movement
         for (let i = this.powerUps.length - 1; i >= 0; i--) {
             const powerUp = this.powerUps[i];
-            powerUp.y += powerUp.speed;
-            
+            powerUp.y += powerUp.speed * deltaTime;
+
             // Check collision with paddle
             if (powerUp.y + powerUp.height >= paddle.y &&
                 powerUp.x + powerUp.width >= paddle.x &&
                 powerUp.x <= paddle.x + paddle.width) {
-                
+
                 this.activatePowerUp(powerUp.type, gameState);
                 this.powerUps.splice(i, 1);
                 continue;
             }
-            
+
             // Remove if off screen
             if (powerUp.y > 600) { // canvas height
                 this.powerUps.splice(i, 1);
             }
         }
-        
+
         // Update active power-up timers
         this.updateActiveTimers(gameState);
     }
-    
+
     updateActiveTimers(gameState) {
         const currentTime = Date.now();
         for (const type in gameState.activePowerUps) {
@@ -85,22 +85,22 @@ class PowerUp {
             }
         }
     }
-    
+
     activatePowerUp(type, gameState) {
         const powerUp = gameState.activePowerUps[type];
         powerUp.active = true;
         powerUp.timer = Date.now();
-        
+
         gameState.emit('powerUpActivated', { type, powerUp });
     }
-    
+
     deactivatePowerUp(type, gameState) {
         const powerUp = gameState.activePowerUps[type];
         powerUp.active = false;
-        
+
         gameState.emit('powerUpDeactivated', { type, powerUp });
     }
-    
+
     render(ctx) {
         for (const powerUp of this.powerUps) {
             ctx.fillStyle = powerUp.color;
@@ -108,7 +108,7 @@ class PowerUp {
             ctx.strokeStyle = '#fff';
             ctx.lineWidth = 2;
             ctx.strokeRect(powerUp.x, powerUp.y, powerUp.width, powerUp.height);
-            
+
             // Draw power-up symbol
             ctx.fillStyle = '#fff';
             ctx.font = '12px Arial';
@@ -116,7 +116,7 @@ class PowerUp {
             ctx.fillText('P', powerUp.x + powerUp.width / 2, powerUp.y + powerUp.height / 2 + 4);
         }
     }
-    
+
     // Debug methods for power-up testing
     forceCreatePowerUp(type, x, y) {
         this.powerUps.push({
@@ -126,10 +126,10 @@ class PowerUp {
             height: 15,
             type: type,
             color: this.types[type].color,
-            speed: 2
+            speed: 120 // 2 pixels/frame * 60fps = 120 pixels/second
         });
     }
-    
+
     forceActivatePowerUp(type, gameState, duration) {
         const powerUp = gameState.activePowerUps[type];
         if (powerUp) {
@@ -141,11 +141,11 @@ class PowerUp {
             gameState.emit('powerUpActivated', { type, powerUp });
         }
     }
-    
+
     clearAllPowerUps() {
         this.powerUps = [];
     }
-    
+
     getActivePowerUps(gameState) {
         const active = [];
         for (const type in gameState.activePowerUps) {

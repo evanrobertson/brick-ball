@@ -3,30 +3,30 @@ class Ball {
     constructor(gameState, canvas) {
         this.gameState = gameState;
         this.canvas = canvas;
-        
-        // Single ball properties
+
+        // Single ball properties (speed now in pixels per second)
         this.ball = {
             x: canvas.width / 2,
             y: canvas.height - 50,
             radius: 12,
             dx: 0,
             dy: 0,
-            speed: 6,
-            originalSpeed: 6,
+            speed: 360, // 6 pixels/frame * 60fps = 360 pixels/second
+            originalSpeed: 360,
             onPaddle: true
         };
-        
+
         // Multiple balls for multi-ball power-up
         this.balls = [];
     }
-    
+
     reset(paddle) {
         this.ball.x = paddle.x + paddle.width / 2;
         this.ball.y = paddle.y - this.ball.radius - 2;
         this.ball.dx = 0;
         this.ball.dy = 0;
         this.ball.onPaddle = true;
-        
+
         // Check for multi-ball power-up
         if (this.gameState.specialPowerUps.multiBallActive) {
             this.createMultiBalls(paddle);
@@ -35,7 +35,7 @@ class Ball {
             this.balls = []; // Clear multi-balls
         }
     }
-    
+
     createMultiBalls(paddle) {
         this.balls = [];
         for (let i = 0; i < 3; i++) {
@@ -51,7 +51,7 @@ class Ball {
         }
         this.ball.onPaddle = false; // Disable single ball
     }
-    
+
     start() {
         if (this.balls.length > 0) {
             // Multi-ball mode
@@ -68,107 +68,99 @@ class Ball {
         } else if (this.ball.onPaddle) {
             // Single ball mode
             this.ball.onPaddle = false;
-            this.ball.dx = (Math.random() - 0.5) * 4; // Random horizontal direction
+            this.ball.dx = (Math.random() - 0.5) * 240; // Random horizontal direction (proportional to speed)
             this.ball.dy = -this.ball.speed;
         }
     }
-    
-    update(paddle, aiSystem, inputSystem) {
+
+    update(paddle, aiSystem, inputSystem, deltaTime = 1/60) {
         if (this.balls.length > 0) {
-            this.updateMultiBalls(paddle, inputSystem);
+            this.updateMultiBalls(paddle, inputSystem, deltaTime);
         } else {
-            this.updateSingleBall(paddle, aiSystem, inputSystem);
+            this.updateSingleBall(paddle, aiSystem, inputSystem, deltaTime);
         }
     }
-    
-    updateSingleBall(paddle, aiSystem, inputSystem) {
+
+    updateSingleBall(paddle, aiSystem, inputSystem, deltaTime) {
         if (this.ball.onPaddle) {
             // Ball follows paddle when on paddle
             this.ball.x = paddle.x + paddle.width / 2;
             this.ball.y = paddle.y - this.ball.radius - 2;
             return;
         }
-        
+
         // Apply AI assistance
         if (aiSystem) {
             aiSystem.applyAssistance(this.ball, paddle);
         }
-        
-        // Move ball
-        // Calculate scaled movement based on canvas scale for consistent speed feel
-        const scale = inputSystem && inputSystem.canvasScale ? inputSystem.canvasScale : 1;
-        const scaledDx = this.ball.dx * Math.max(1, scale);
-        const scaledDy = this.ball.dy * Math.max(1, scale);
-        
-        this.ball.x += scaledDx;
-        this.ball.y += scaledDy;
-        
+
+        // Move ball with frame-rate independent movement
+        // Remove problematic canvas scaling - it was amplifying speed incorrectly
+        this.ball.x += this.ball.dx * deltaTime;
+        this.ball.y += this.ball.dy * deltaTime;
+
         // Wall collisions
         if (this.ball.x - this.ball.radius <= 0 || this.ball.x + this.ball.radius >= this.canvas.width) {
             this.ball.dx = -this.ball.dx;
             this.gameState.playerMetrics.totalBallBounces++;
         }
-        
+
         if (this.ball.y - this.ball.radius <= 0) {
             this.ball.dy = -this.ball.dy;
             this.gameState.playerMetrics.totalBallBounces++;
         }
-        
+
         // Paddle collision
-        if (this.ball.y + this.ball.radius >= paddle.y && 
-            this.ball.x >= paddle.x && 
+        if (this.ball.y + this.ball.radius >= paddle.y &&
+            this.ball.x >= paddle.x &&
             this.ball.x <= paddle.x + paddle.width &&
             this.ball.dy > 0) {
-            
+
             this.handlePaddleCollision(this.ball, paddle);
         }
-        
+
         // Ball falls below paddle
         if (this.ball.y > this.canvas.height) {
             this.handleBallLoss(this.ball, paddle);
         }
     }
-    
-    updateMultiBalls(paddle, inputSystem) {
+
+    updateMultiBalls(paddle, inputSystem, deltaTime) {
         for (let i = this.balls.length - 1; i >= 0; i--) {
             const ballObj = this.balls[i];
-            
+
             if (ballObj.onPaddle) {
                 // Ball follows paddle when on paddle
                 ballObj.x = paddle.x + paddle.width / 2 + (i - 1) * 30;
                 ballObj.y = paddle.y - ballObj.radius - 2;
                 continue;
             }
-            
-            // Move ball
-            // Calculate scaled movement for multi-balls
-            const scale = inputSystem && inputSystem.canvasScale ? inputSystem.canvasScale : 1;
-            const scaledDx = ballObj.dx * Math.max(1, scale);
-            const scaledDy = ballObj.dy * Math.max(1, scale);
-            
-            ballObj.x += scaledDx;
-            ballObj.y += scaledDy;
-            
+
+            // Move ball with frame-rate independent movement
+            // Remove problematic canvas scaling - it was amplifying speed incorrectly
+            ballObj.x += ballObj.dx * deltaTime;
+            ballObj.y += ballObj.dy * deltaTime;
+
             // Wall collisions
             if (ballObj.x - ballObj.radius <= 0 || ballObj.x + ballObj.radius >= this.canvas.width) {
                 ballObj.dx = -ballObj.dx;
                 this.gameState.playerMetrics.totalBallBounces++;
             }
-            
+
             if (ballObj.y - ballObj.radius <= 0) {
                 ballObj.dy = -ballObj.dy;
                 this.gameState.playerMetrics.totalBallBounces++;
             }
-            
+
             // Paddle collision
-            if (ballObj.y + ballObj.radius >= paddle.y && 
-                ballObj.x >= paddle.x && 
+            if (ballObj.y + ballObj.radius >= paddle.y &&
+                ballObj.x >= paddle.x &&
                 ballObj.x <= paddle.x + paddle.width &&
                 ballObj.dy > 0) {
-                
+
                 this.handlePaddleCollision(ballObj, paddle);
             }
-            
+
             // Ball falls below paddle
             if (ballObj.y > this.canvas.height) {
                 // Check for portal power-up
@@ -188,20 +180,20 @@ class Ball {
             }
         }
     }
-    
+
     handlePaddleCollision(ballObj, paddle) {
         // Calculate bounce angle based on where ball hits paddle
         const hitPos = (ballObj.x - paddle.x) / paddle.width;
         const angle = (hitPos - 0.5) * Math.PI * 0.6; // Max 54 degrees
-        
+
         const speed = Math.sqrt(ballObj.dx * ballObj.dx + ballObj.dy * ballObj.dy);
         ballObj.dx = Math.sin(angle) * speed;
         ballObj.dy = -Math.cos(angle) * speed;
-        
+
         this.gameState.playerMetrics.paddleHits++;
         this.gameState.playerMetrics.totalBallBounces++;
     }
-    
+
     handleBallLoss(ballObj, paddle) {
         // Check for portal power-up
         if (this.gameState.specialPowerUps.portalActive) {
@@ -213,17 +205,17 @@ class Ball {
             this.gameState.emit('ballLost');
         }
     }
-    
+
     increaseSpeed() {
-        this.ball.speed += 0.5;
+        this.ball.speed += 30; // 0.5 pixels/frame * 60fps = 30 pixels/second
         this.ball.originalSpeed = this.ball.speed;
-        
+
         // Also update multi-ball speeds
         for (let i = 0; i < this.balls.length; i++) {
             this.balls[i].speed = this.ball.speed;
         }
     }
-    
+
     applySlowBallEffect() {
         this.ball.speed *= 0.7;
         // Also slow down multi-balls if active
@@ -231,7 +223,7 @@ class Ball {
             this.balls[i].speed *= 0.7;
         }
     }
-    
+
     removeSlowBallEffect() {
         this.ball.speed = this.ball.originalSpeed;
         // Also restore multi-ball speeds
@@ -239,10 +231,10 @@ class Ball {
             this.balls[i].speed = this.ball.originalSpeed;
         }
     }
-    
+
     render(ctx) {
         const slowBallActive = this.gameState.activePowerUps.slowBall.active;
-        
+
         // Draw single ball (with trail if slow ball is active)
         if (this.balls.length === 0) {
             if (slowBallActive) {
@@ -252,13 +244,13 @@ class Ball {
                 ctx.arc(this.ball.x - this.ball.dx, this.ball.y - this.ball.dy, this.ball.radius, 0, Math.PI * 2);
                 ctx.fill();
             }
-            
+
             ctx.fillStyle = '#fff';
             ctx.beginPath();
             ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
             ctx.fill();
         }
-        
+
         // Draw multi-balls
         for (const ballObj of this.balls) {
             if (slowBallActive) {
@@ -268,7 +260,7 @@ class Ball {
                 ctx.arc(ballObj.x - ballObj.dx, ballObj.y - ballObj.dy, ballObj.radius, 0, Math.PI * 2);
                 ctx.fill();
             }
-            
+
             ctx.fillStyle = '#fff';
             ctx.beginPath();
             ctx.arc(ballObj.x, ballObj.y, ballObj.radius, 0, Math.PI * 2);

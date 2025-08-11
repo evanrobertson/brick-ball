@@ -6,54 +6,51 @@ class Paddle {
         this.y = canvas.height - 30;
         this.width = 120;
         this.height = 15;
-        this.speed = 8;
+        this.speed = 480; // 8 pixels/frame * 60fps = 480 pixels/second
         this.originalWidth = 120;
     }
-    
-    update(inputSystem) {
-        // Arrow key movement
+
+    update(inputSystem, deltaTime = 1/60) {
+        // Arrow key movement with frame-rate independent movement
         if (inputSystem.isKeyPressed('ArrowLeft') && this.x > 0) {
-            const scale = inputSystem.canvasScale || 1;
-            const scaledSpeed = this.speed * Math.max(1, scale);
-            this.x -= scaledSpeed;
+            // Remove problematic canvas scaling - use consistent movement
+            this.x -= this.speed * deltaTime;
         }
         if (inputSystem.isKeyPressed('ArrowRight') && this.x < this.canvas.width - this.width) {
-            const scale = inputSystem.canvasScale || 1;
-            const scaledSpeed = this.speed * Math.max(1, scale);
-            this.x += scaledSpeed;
+            // Remove problematic canvas scaling - use consistent movement
+            this.x += this.speed * deltaTime;
         }
-        
-        // Mouse movement (smooth following)
+
+        // Mouse movement (smooth following) - this doesn't need delta time as it's position-based
         const targetX = inputSystem.getMouseX() - this.width / 2;
         const clampedX = Math.max(0, Math.min(this.canvas.width - this.width, targetX));
         const diff = clampedX - this.x;
-        const scale = inputSystem.canvasScale || 1;
-        const smoothness = 0.1 * Math.max(1, scale * 0.5); // Increase responsiveness with scale
+        const smoothness = 0.1; // Remove canvas scaling from smoothness
         this.x += diff * smoothness;
     }
-    
+
     applyWidePaddleEffect() {
         this.width = this.originalWidth * 1.5;
     }
-    
+
     removeWidePaddleEffect() {
         this.width = this.originalWidth;
     }
-    
+
     render(ctx, isWidePaddleActive) {
         // Different color if wide paddle is active
         ctx.fillStyle = isWidePaddleActive ? '#00FF00' : '#4CAF50';
         ctx.fillRect(this.x, this.y, this.width, this.height);
     }
-    
+
     // Get center position for ball positioning
     getCenterX() {
         return this.x + this.width / 2;
     }
-    
+
     // Check if a point is within paddle bounds
     contains(x, y) {
-        return x >= this.x && x <= this.x + this.width && 
+        return x >= this.x && x <= this.x + this.width &&
                y >= this.y && y <= this.y + this.height;
     }
 }
